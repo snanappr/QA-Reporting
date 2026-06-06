@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA Weekly Reporting</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: #1f2937;
+    max-width: 1200px;
+    margin: 32px auto;
+    padding: 0 24px;
+    line-height: 1.55;
+    background: #fafafa;
+  }
+  h1 { font-size: 28px; margin: 0 0 4px; color: #111827; }
+  .meta { color: #6b7280; font-size: 14px; margin-bottom: 24px; }
+  .doc-footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 12px; font-style: italic; text-align: center; }
+
+  /* ---- Search ---- */
+  .search-wrap { position: relative; margin-bottom: 18px; max-width: 460px; }
+  .search-input {
+    width: 100%;
+    padding: 11px 38px 11px 38px;
+    font-size: 14.5px;
+    font-family: inherit;
+    color: #1f2937;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    outline: none;
+  }
+  .search-input:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,0.12); }
+  .search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: #9ca3af; font-size: 15px; pointer-events: none;
+  }
+  .search-clear {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: #9ca3af; cursor: pointer;
+    font-size: 16px; line-height: 1; display: none; padding: 2px 4px;
+  }
+  .search-clear:hover { color: #4b5563; }
+  .search-results {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.10);
+    max-height: 340px; overflow-y: auto; display: none;
+  }
+  .search-results.show { display: block; }
+  .sr-item {
+    padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9;
+    font-size: 13.5px; color: #374151;
+  }
+  .sr-item:last-child { border-bottom: none; }
+  .sr-item:hover, .sr-item.kb-active { background: #eff6ff; }
+  .sr-tab {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+    color: #1d4ed8; margin-bottom: 2px;
+  }
+  .sr-snippet { color: #6b7280; }
+  .sr-snippet mark { background: #fde68a; color: #92400e; padding: 0 1px; border-radius: 2px; }
+  .sr-empty { padding: 14px; color: #9ca3af; font-size: 13.5px; text-align: center; }
+  .flash { animation: flashHighlight 2s ease; }
+  @keyframes flashHighlight {
+    0%, 30% { background: #fef9c3; }
+    100% { background: transparent; }
+  }
+
+  /* ---- Single content pane (tabs removed) ---- */
+  .pane {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    padding: 28px;
+    border-radius: 6px;
+  }
+  .pane-intro {
+    background: #f0f9ff;
+    border-left: 4px solid #0ea5e9;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin-bottom: 24px;
+    font-size: 14px;
+    color: #0c4a6e;
+  }
+  h2.pane-title { font-size: 20px; margin: 0 0 4px; color: #111827; }
+
+  /* Static (non-collapsible) block */
+  .static-block {
+    border: 1px solid #e5e7eb;
+    border-left: 4px solid #1d4ed8;
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    background: #fff;
+  }
+  .static-block h3 { margin: 0 0 8px; font-size: 15px; color: #111827; }
+
+  /* Content helpers */
+  ul.clean { margin: 6px 0 0; padding-left: 20px; }
+  ul.clean li { margin-bottom: 6px; }
+  .pill {
+    display: inline-block; background: #eef2ff; border: 1px solid #c7d2fe;
+    color: #3730a3; padding: 2px 9px; border-radius: 999px; font-size: 12px; margin: 2px 4px 2px 0;
+  }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0; }
+  th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f9fafb; font-weight: 600; color: #374151; font-size: 13px; }
+  tbody tr:nth-child(even) { background: #fafafa; }
+  a.link { color: #1d4ed8; text-decoration: none; }
+  a.link:hover { text-decoration: underline; }
+  .note { color: #6b7280; font-size: 13px; font-style: italic; }
+
+  /* Numbered procedure lists with nesting */
+  ol.steps { margin: 6px 0; padding-left: 22px; }
+  ol.steps > li { margin-bottom: 8px; padding-left: 4px; }
+  ol.steps ol { margin: 6px 0; }
+  ol.steps ul { margin: 6px 0; }
+  ol.steps li { line-height: 1.5; }
+
+  /* Resolved inline link */
+  a.ilink { color: #1d4ed8; font-weight: 600; text-decoration: none; border-bottom: 1px solid #bfdbfe; }
+  a.ilink:hover { border-bottom-color: #1d4ed8; }
+  /* Cell / location reference (e.g. A1, Row 528) */
+  .ref {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px; background: #f1f5f9; border: 1px solid #e2e8f0;
+    border-radius: 4px; padding: 1px 6px; color: #334155;
+  }
+
+  .callout {
+    background: #f0fdf4; border-left: 4px solid #22c55e; padding: 9px 13px;
+    border-radius: 4px; margin: 8px 0; font-size: 13px; color: #14532d;
+  }
+  .callout.warn { background: #fffbeb; border-left-color: #f59e0b; color: #78350f; }
+  .day-pill {
+    display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.04em; border-radius: 999px; padding: 2px 10px; margin-left: 8px;
+    background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe;
+  }
+  .sub-head { font-weight: 600; color: #1e3a8a; margin: 14px 0 4px; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>QA Weekly Reporting</h1>
+  <div class="meta">Last updated June 2026</div>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" class="search-input" id="searchInput" placeholder="Search this guide…" autocomplete="off">
+    <button class="search-clear" id="searchClear" title="Clear">✕</button>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+
+  <!-- WEEKLY REPORTS (single section) -->
+  <div class="pane" id="t-weekly">
+    <h2 class="pane-title">Weekly Core Ops</h2>
+    <div class="pane-intro">The Weekly Core Ops report runs on a fixed weekly cadence (all times PHT) on <strong>Tuesday</strong>. The summary below is the quick orientation; the full step-by-step follows.</div>
+
+    <div class="static-block">
+      <h3>The report at a glance</h3>
+      <table>
+        <thead><tr><th style="width:26%">Report</th><th style="width:14%">Day (PHT)</th><th>Purpose &amp; audience</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Weekly Core Ops</strong></td>
+            <td>Tuesday</td>
+            <td>Leaders of Capture Operations, L&amp;D, and People Operations share updates on OKRs, weekly metrics, top wins/losses, and top blockers.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin:10px 0 0">Reporting convention: the report date shown on a slide title is the <em>reporting</em> date. The figures themselves cover the <em>previous</em> week. Metabase end dates are always exclusive — to report on June 8, set the end date to June 8.</p>
+    </div>
+
+    <!-- WEEKLY CORE OPS STEPS -->
+    <div class="static-block">
+      <h3>Weekly Core Ops — step-by-step <span class="day-pill">Tue</span></h3>
+      <div>
+        <p class="note" style="margin-bottom:8px">Main document: <a class="ilink" href="https://docs.google.com/presentation/d/1LMj_zwMEl1Xd27dJlENvM_fYXJMVRBEKUAkpjeLONRE/edit?slide=id.g3e2e73b1843_0_0#slide=id.g3e2e73b1843_0_0" target="_blank" rel="noopener">Weekly Core Ops 2026 slides</a></p>
+        <p>Begin by opening the four source sheets: the <a class="ilink" href="https://docs.google.com/spreadsheets/d/1VYdO1k_ICizduGD7WYG4rKMpP7bU_FdnJ3y54Q5dOK0/" target="_blank" rel="noopener">Snappr KPI Tracker</a>, <a class="ilink" href="https://docs.google.com/spreadsheets/d/1PAfg7Wogh6RMXVJP0dfRowN3KmY_v9Fl089EQlsaq18/edit?usp=sharing" target="_blank" rel="noopener">Submission Average - Vendor vs In-house (2025)</a>, <a class="ilink" href="https://docs.google.com/spreadsheets/d/1K2XilQrF-aob6dSBw-YtUiMin649wy8R_MOSm0XAQ1Y/edit?usp=sharing" target="_blank" rel="noopener">One-Touch - Vendor vs In-house</a>, and <a class="ilink" href="https://docs.google.com/spreadsheets/d/19eUg_uk5ejOgk5z0LHKoUHMksEtqFFRnnmIYLICSou8/edit?gid=1506821611#gid=1506821611&amp;range=A596" target="_blank" rel="noopener">Editing Revision Requests 2026</a>.</p>
+
+        <div class="sub-head">A. Revision Requests</div>
+        <p style="margin:4px 0">Column structure of the <a class="ilink" href="https://docs.google.com/spreadsheets/d/19eUg_uk5ejOgk5z0LHKoUHMksEtqFFRnnmIYLICSou8/edit?gid=1506821611#gid=1506821611&amp;range=A596" target="_blank" rel="noopener">Editing Revision Requests 2026</a> sheet:</p>
+        <table>
+          <thead><tr><th style="width:14%">Column</th><th>Content</th></tr></thead>
+          <tbody>
+            <tr><td><span class="ref">A</span></td><td>Date the revision request came in</td></tr>
+            <tr><td><span class="ref">D</span></td><td>Booking UID</td></tr>
+            <tr><td><span class="ref">E</span></td><td>Partner/Client</td></tr>
+            <tr><td><span class="ref">G</span></td><td>Client Dispute</td></tr>
+            <tr><td><span class="ref">J</span></td><td>QA Reviewer who investigated the dispute's validity</td></tr>
+            <tr><td><span class="ref">L</span></td><td>Issue Subcategory</td></tr>
+            <tr><td><span class="ref">M</span></td><td>Main Issue</td></tr>
+            <tr><td><span class="ref">N</span></td><td>Party at Fault</td></tr>
+            <tr><td><span class="ref">O</span></td><td>Investigation details</td></tr>
+            <tr><td><span class="ref">R</span></td><td>QA Responsible (if QA is found at fault)</td></tr>
+          </tbody>
+        </table>
+        <ol class="steps">
+          <li>Go to <a class="ilink" href="https://docs.google.com/spreadsheets/d/19eUg_uk5ejOgk5z0LHKoUHMksEtqFFRnnmIYLICSou8/edit?gid=1506821611#gid=1506821611&amp;range=A596" target="_blank" rel="noopener">Editing Revision Requests 2026</a> and locate the previous week's start date in <span class="ref">Column A</span>.</li>
+          <li>Count how many Revision Requests came in during the previous week and take note.</li>
+        </ol>
+
+        <div class="sub-head">B. Snappr KPI</div>
+
+        <p style="margin:4px 0"><strong>Revision Requests Percentage</strong></p>
+        <ol class="steps">
+          <li>In the <strong>Performance (Weekly)</strong> tab of the <a class="ilink" href="https://docs.google.com/spreadsheets/d/1VYdO1k_ICizduGD7WYG4rKMpP7bU_FdnJ3y54Q5dOK0/edit?gid=0#gid=0&amp;range=ID1" target="_blank" rel="noopener">Snappr KPI</a> reporting sheet, go to the previous week's start date.</li>
+          <li>In <span class="ref">Row 537</span>, input the total number of bookings completed during the previous week as stated in the <a class="ilink" href="https://snappr.metabaseapp.com/question/188-count-of-editing-jobs-and-bookings-centrally-edited?time_interval=week&amp;begin_date=2025-09-29&amp;end_date=&amp;country=&amp;partner=" target="_blank" rel="noopener">Count of editing jobs and bookings centrally edited</a> Metabase report.</li>
+          <li>In <span class="ref">Row 538</span>, input the number of Revision Requests received for the previous week (noted under <strong>A. Revision Requests &gt; Step 2</strong>).</li>
+        </ol>
+
+        <p style="margin:12px 0 4px"><strong>Galleries QA'd within 1H SLA from Editing Completion</strong></p>
+        <ol class="steps">
+          <li>Go to the <a class="ilink" href="https://snappr.metabaseapp.com/question/2178-editing-qa-turnaround-slas-30-minute-claim-sla-excluding-pilots-duplicate?start_date=2025-09-29&amp;end_date=&amp;time_interval=week&amp;QA_Group=" target="_blank" rel="noopener">Editing QA turnaround SLAs (30 minute claim SLA) [excluding pilots] - Duplicate</a> Metabase report and hover over the previous week's bar.</li>
+          <li>In the Snappr KPI sheet, go to <span class="ref">Rows 547–549</span> of the same Performance (Weekly) tab and input the data as reported:
+            <table>
+              <thead><tr><th style="width:14%">Row</th><th>Number to get from Metabase</th></tr></thead>
+              <tbody>
+                <tr><td><span class="ref">547</span></td><td><span class="ref">pct_completed_within_1_hr</span></td></tr>
+                <tr><td><span class="ref">548</span></td><td><span class="ref">pct_claimed_within_30_min</span></td></tr>
+                <tr><td><span class="ref">549</span></td><td><span class="ref">pct_reviewed_within_30_min</span></td></tr>
+              </tbody>
+            </table>
+          </li>
+        </ol>
+
+        <div class="sub-head">C. Submission Average</div>
+        <ol class="steps">
+          <li>Fetch June data from the <a class="ilink" href="https://snappr.metabaseapp.com/question/4459-capture-centrally-edited-shoots-completed-raw-data-by-completion-date?pg_sent_late=&amp;gnc_reported=&amp;end_date=2026-06-08&amp;country=&amp;partner_name_exclude=&amp;segment=&amp;weekend_upload=&amp;completion_project=&amp;partner_field_filter=&amp;partner_name=&amp;qa_group=&amp;editor_group=&amp;begin_date=2026-06-01&amp;pilot_filter=&amp;shoottype_exlude=&amp;account_list_tiering=&amp;shoottype_include=" target="_blank" rel="noopener">Capture - Centrally edited shoots completed raw data - By Completion Date</a>. Download the CSV; untick the <strong>"Keep the data formatted"</strong> box.</li>
+          <li>In the <a class="ilink" href="https://docs.google.com/spreadsheets/d/1PAfg7Wogh6RMXVJP0dfRowN3KmY_v9Fl089EQlsaq18/edit?gid=0#gid=0" target="_blank" rel="noopener">Submission Average - Vendor vs In-house (2025)</a> sheet, go to June 2026 and import the CSV (<strong>Replace current sheet</strong>).</li>
+        </ol>
+
+        <div class="sub-head">D. One-Touch - Vendor vs In-house</div>
+        <ol class="steps">
+          <li>Using the same CSV you downloaded for <strong>C. Submission Average</strong>, import it into the <strong>"JUNE 2026"</strong> tab.</li>
+          <li>In <span class="ref">Column BK</span>, paste this formula:
+            <div class="callout" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:#f1f5f9;border-left-color:#94a3b8;color:#334155">=ARRAYFORMULA(IF(LEN(H2:H)=0,FALSE,(ISNUMBER(SEARCH("*DoorDash*",H2:H))) * (C2:C="food")=1))</div>
+          </li>
+          <li>Copy and paste <span class="ref">Column BK</span> as text.</li>
+        </ol>
+
+        <div class="sub-head">E. Updating the charts</div>
+        <p style="margin:4px 0">If for any reason the charts in the Weekly Core Ops slide act up, or you need to change chart colors, go to the <a class="ilink" href="https://docs.google.com/spreadsheets/d/1QDmN3XTRkDPnv1TTRkG-49EWU4jpFYqD1dK4tJLo-AY/edit?usp=sharing" target="_blank" rel="noopener">Weekly Ops New QA Reporting</a> sheet.</p>
+        <ul class="clean">
+          <li><strong>Charts</strong> tab to edit charts</li>
+          <li><strong>Data</strong> tab to edit data</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- QA POCs (own section) -->
+  <div class="pane" id="t-pocs" style="margin-top:24px">
+    <h2 class="pane-title">QA POCs</h2>
+    <div class="pane-intro">Should you need any assistance or have any questions on QA workflows, please contact the following.</div>
+
+    <div class="static-block">
+      <h3>Points of contact</h3>
+      <table>
+        <thead><tr><th>Name</th><th>Shift</th><th>Shift Time (PST)</th><th>Rest Days (PST)</th><th>On Leave (PST)</th></tr></thead>
+        <tbody>
+          <tr><td><a class="ilink" href="https://snappr.slack.com/team/UJBBZC7PX" target="_blank" rel="noopener">Nica Cruz</a></td><td>US</td><td>5AM to 2PM</td><td>Sun–Mon</td><td>N/A</td></tr>
+          <tr><td><a class="ilink" href="https://snappr.slack.com/team/U07RNECKL22" target="_blank" rel="noopener">Krysella "Ella" Godalle</a></td><td>UK</td><td>7PM to 3AM</td><td>Sun–Mon</td><td>June 8–10</td></tr>
+        </tbody>
+      </table>
+      <p class="sub-head" style="margin:14px 0 4px">Notes</p>
+      <ul class="clean">
+        <li><strong>Best POC:</strong> Nica overlaps with your working hours and has the most tenure. She's the best to contact for the next two weeks.</li>
+        <li><strong>Ella on 3PM to 12MN PST:</strong> Ella is going to be on the AU shift from June 13 to June 17 for coverage. Her shift time then becomes 3PM to 12MN (PST).</li>
+      </ul>
+    </div>
+  </div>
+
+<script>
+  /* ---- Search (single pane) ---- */
+  function buildIndex() {
+    const index = [];
+    document.querySelectorAll('.pane').forEach(pane => {
+      const blocks = pane.querySelectorAll('.static-block, tbody tr, ul.clean > li, ol.steps > li, .pane-intro, .sub-head');
+      blocks.forEach(block => {
+        const text = block.innerText.replace(/\s+/g, ' ').trim();
+        if (text) index.push({ block, text, lower: text.toLowerCase() });
+      });
+    });
+    return index;
+  }
+  let searchIndex = buildIndex();
+
+  const input = document.getElementById('searchInput');
+  const resultsBox = document.getElementById('searchResults');
+  const clearBtn = document.getElementById('searchClear');
+  let kbIndex = -1;
+  let currentMatches = [];
+
+  function snippet(text, q) {
+    const i = text.toLowerCase().indexOf(q);
+    if (i === -1) return text.slice(0, 90);
+    const start = Math.max(0, i - 30);
+    const end = Math.min(text.length, i + q.length + 50);
+    let s = (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+    const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+    return s.replace(re, '<mark>$1</mark>');
+  }
+
+  function runSearch(q) {
+    q = q.trim().toLowerCase();
+    kbIndex = -1;
+    if (!q) { resultsBox.classList.remove('show'); clearBtn.style.display = 'none'; return; }
+    clearBtn.style.display = 'block';
+    currentMatches = searchIndex.filter(e => e.lower.includes(q)).slice(0, 12);
+    if (!currentMatches.length) {
+      resultsBox.innerHTML = '<div class="sr-empty">No matches found</div>';
+      resultsBox.classList.add('show');
+      return;
+    }
+    resultsBox.innerHTML = currentMatches.map((m, idx) =>
+      '<div class="sr-item" data-idx="' + idx + '">' +
+        '<div class="sr-snippet">' + snippet(m.text, q) + '</div>' +
+      '</div>'
+    ).join('');
+    resultsBox.classList.add('show');
+    resultsBox.querySelectorAll('.sr-item').forEach(el => {
+      el.addEventListener('click', () => goToMatch(currentMatches[+el.dataset.idx]));
+    });
+  }
+
+  function goToMatch(m) {
+    resultsBox.classList.remove('show');
+    input.value = '';
+    clearBtn.style.display = 'none';
+    const target = m.block;
+    setTimeout(() => {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
+    }, 60);
+  }
+
+  input.addEventListener('input', e => runSearch(e.target.value));
+  input.addEventListener('keydown', e => {
+    const items = resultsBox.querySelectorAll('.sr-item');
+    if (!items.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); kbIndex = Math.min(kbIndex + 1, items.length - 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); kbIndex = Math.max(kbIndex - 1, 0); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (kbIndex >= 0) goToMatch(currentMatches[kbIndex]); else if (currentMatches[0]) goToMatch(currentMatches[0]); return; }
+    else if (e.key === 'Escape') { resultsBox.classList.remove('show'); return; }
+    items.forEach((el, i) => el.classList.toggle('kb-active', i === kbIndex));
+    if (kbIndex >= 0) items[kbIndex].scrollIntoView({ block: 'nearest' });
+  });
+  clearBtn.addEventListener('click', () => { input.value = ''; runSearch(''); input.focus(); });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.search-wrap')) resultsBox.classList.remove('show');
+  });
+</script>
+<footer class="doc-footer">Prepared by Ana Cuaresma on June 2026 via Claude</footer>
+</body>
+</html>
